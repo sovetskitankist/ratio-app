@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Соотношение сторон</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --text: #1b2333;
+    --muted: #6b7588;
+    --line: #e3e8f1;
+    --accent: #2b7cff;
+    --accent-dark: #1a64e0;
+    --accent-soft: #e8f1ff;
+    --danger: #d6455d;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.45;
+    padding: 16px 14px calc(28px + env(safe-area-inset-bottom));
+  }
+  .app { max-width: 720px; margin: 0 auto; }
+  header { padding: 6px 4px 14px; }
+  h1 { margin: 0 0 4px; font-size: 24px; letter-spacing: -0.01em; }
+  header p { margin: 0; color: var(--muted); }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 2px rgba(27, 35, 51, 0.04);
+  }
+  .card h2 { margin: 0 0 12px; font-size: 14px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  [hidden] { display: none !important; }
+
+  /* Загрузка */
+  .drop {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 6px; text-align: center; cursor: pointer;
+    border: 2px dashed #c9d5ea; border-radius: 14px; background: #fafcff;
+    padding: 28px 16px; transition: .15s;
+  }
+  .drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+  .drop .icon { font-size: 30px; line-height: 1; }
+  .drop b { font-size: 16px; }
+  .drop span { color: var(--muted); font-size: 13px; }
+  .drop.loaded { flex-direction: row; justify-content: flex-start; text-align: left; padding: 12px 14px; gap: 12px; }
+  .drop.loaded .icon { font-size: 22px; }
+  .drop .meta { display: flex; flex-direction: column; min-width: 0; }
+  .drop .meta b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15px; }
+  .drop .change { margin-left: auto; color: var(--accent); font-weight: 600; white-space: nowrap; }
+
+  /* Чипы и поля */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    appearance: none; border: 1px solid var(--line); background: #fff; color: var(--text);
+    border-radius: 999px; padding: 9px 14px; min-height: 40px; font: inherit; font-weight: 500; cursor: pointer;
+    transition: .12s;
+  }
+  .chip:hover { border-color: #b9c8e4; }
+  .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chip small { opacity: .75; font-weight: 400; }
+  .sub { margin: 14px 0 8px; font-size: 13px; color: var(--muted); }
+
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .field {
+    width: 84px; min-height: 42px; padding: 8px 10px; font: inherit; text-align: center;
+    border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--text);
+  }
+  .field:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  .field.wide { width: 96px; }
+  .colon { color: var(--muted); font-weight: 600; }
+  .icon-btn {
+    appearance: none; border: 1px solid var(--line); background: #fff; border-radius: 12px;
+    min-height: 42px; min-width: 42px; font-size: 18px; cursor: pointer; color: var(--text);
+  }
+  .icon-btn:hover { border-color: #b9c8e4; }
+  .err { color: var(--danger); font-size: 13px; margin-top: 6px; min-height: 0; }
+  .note { color: var(--muted); font-size: 13px; margin-top: 6px; }
+
+  /* Сегментированный переключатель */
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: #eef2f9; border-radius: 12px; padding: 4px; gap: 4px; }
+  .seg button {
+    appearance: none; border: 0; background: transparent; border-radius: 9px; padding: 10px 8px; min-height: 40px;
+    font: inherit; font-weight: 600; color: var(--muted); cursor: pointer; transition: .12s;
+  }
+  .seg button.active { background: #fff; color: var(--text); box-shadow: 0 1px 3px rgba(27,35,51,.12); }
+  .hint { margin: 10px 2px 0; color: var(--muted); font-size: 13px; }
+
+  .range-row { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+  .range-row label { font-size: 13px; color: var(--muted); white-space: nowrap; }
+  input[type=range] { flex: 1; accent-color: var(--accent); min-width: 0; }
+  .range-row output { width: 44px; text-align: right; font-variant-numeric: tabular-nums; font-size: 13px; }
+
+  /* Предпросмотр */
+  .preview-wrap { display: flex; justify-content: center; }
+  .stage, .stretch-box {
+    position: relative; overflow: hidden; border-radius: 10px; background: #e9eef7;
+    user-select: none; -webkit-user-select: none; max-width: 100%;
+  }
+  .stage { touch-action: pan-y; cursor: crosshair; }
+  .stage img, .stretch-box img { display: block; width: 100%; height: 100%; pointer-events: none; -webkit-user-drag: none; }
+  .stretch-box img { object-fit: fill; }
+  .frame {
+    position: absolute; border: 2px solid var(--accent); border-radius: 2px;
+    box-shadow: 0 0 0 9999px rgba(244, 246, 251, 0.78);
+    cursor: grab; touch-action: none;
+    background-image:
+      linear-gradient(to right, transparent calc(33.33% - .5px), rgba(255,255,255,.7) calc(33.33% - .5px), rgba(255,255,255,.7) calc(33.33% + .5px), transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), rgba(255,255,255,.7) calc(66.66% - .5px), rgba(255,255,255,.7) calc(66.66% + .5px), transparent calc(66.66% + .5px)),
+      linear-gradient(to bottom, transparent calc(33.33% - .5px), rgba(255,255,255,.7) calc(33.33% - .5px), rgba(255,255,255,.7) calc(33.33% + .5px), transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), rgba(255,255,255,.7) calc(66.66% - .5px), rgba(255,255,255,.7) calc(66.66% + .5px), transparent calc(66.66% + .5px));
+  }
+  .frame:active { cursor: grabbing; }
+
+  /* Результат */
+  .info { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-bottom: 14px; font-size: 14px; }
+  .info div span { color: var(--muted); }
+  .info b { font-variant-numeric: tabular-nums; }
+  .btn {
+    appearance: none; border: 0; width: 100%; min-height: 50px; border-radius: 14px;
+    background: var(--accent); color: #fff; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 14px;
+    transition: .12s;
+  }
+  .btn:hover { background: var(--accent-dark); }
+  .btn:disabled { opacity: .6; cursor: default; }
+  .btn.secondary { background: var(--accent-soft); color: var(--accent-dark); margin-top: 8px; }
+  .btn.secondary:hover { background: #d9e8ff; }
+  .result { margin-top: 16px; text-align: center; }
+  .result img { max-width: 100%; max-height: 60vh; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
+  .result p { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <h1>Соотношение сторон</h1>
+    <p>Подгоните фото под нужный формат без потери качества. Всё происходит на вашем устройстве.</p>
+  </header>
+
+  <section class="card">
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept="image/*" hidden>
+      <div class="icon" id="dropIcon">🖼️</div>
+      <div class="meta">
+        <b id="dropTitle">Выберите фото</b>
+        <span id="dropSub">Нажмите или перетащите файл сюда</span>
+      </div>
+      <div class="change" id="dropChange" hidden>Другое фото</div>
+    </label>
+    <div class="err" id="loadErr"></div>
+  </section>
+
+  <div id="editor" hidden>
+    <section class="card">
+      <h2>Формат</h2>
+      <div class="chips" id="chips"></div>
+
+      <div class="sub">Под нарезку для бота (3 столбца, каждая часть 4:5)</div>
+      <div class="chips" id="botChips"></div>
+
+      <div class="sub">Свои пропорции (ширина : высота)</div>
+      <div class="row">
+        <input class="field" id="cw" inputmode="decimal" value="4" aria-label="Ширина">
+        <span class="colon">:</span>
+        <input class="field" id="ch" inputmode="decimal" value="5" aria-label="Высота">
+        <button class="icon-btn" id="swap" title="Повернуть формат" aria-label="Поменять местами">⇄</button>
+      </div>
+
+      <div class="sub">Или число частей для бота</div>
+      <div class="row">
+        <input class="field wide" id="parts" inputmode="numeric" placeholder="3, 6, 9…" aria-label="Число частей">
+        <span class="note" style="margin:0">высота / ширина = (5 × n) / 36</span>
+      </div>
+      <div class="err" id="partsErr"></div>
+    </section>
+
+    <section class="card">
+      <h2>Режим</h2>
+      <div class="seg" id="modeSeg">
+        <button data-mode="crop" class="active">Обрезать</button>
+        <button data-mode="stretch">Растянуть</button>
+      </div>
+      <p class="hint" id="modeHint"></p>
+      <div class="range-row" id="zoomRow">
+        <label for="zoom">Размер рамки</label>
+        <input type="range" id="zoom" min="10" max="100" value="100">
+        <output id="zoomOut">100%</output>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Предпросмотр</h2>
+      <div class="preview-wrap" id="previewWrap">
+        <div class="stage" id="stage">
+          <img id="srcImg" alt="">
+          <div class="frame" id="frame"></div>
+        </div>
+        <div class="stretch-box" id="stretchBox" hidden>
+          <img id="strImg" alt="">
+        </div>
+      </div>
+      <p class="hint" id="cropTip">Перетащите рамку или коснитесь нужного места на фото.</p>
+    </section>
+
+    <section class="card">
+      <h2>Результат</h2>
+      <div class="info">
+        <div><span>Исходник: </span><b id="infoSrc">—</b></div>
+        <div><span>Результат: </span><b id="infoOut">—</b></div>
+      </div>
+      <div class="seg" id="fmtSeg">
+        <button data-fmt="png" class="active">PNG · без потерь</button>
+        <button data-fmt="jpeg">JPEG · 100%</button>
+      </div>
+      <p class="hint" id="capNote" hidden></p>
+      <button class="btn" id="download">Скачать</button>
+      <button class="btn secondary" id="share" hidden>Поделиться / сохранить</button>
+
+      <div class="result" id="result" hidden>
+        <img id="resultImg" alt="Результат">
+        <p>Если скачивание не началось, нажмите на картинку и удерживайте, затем выберите «Сохранить».</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  // ── Telegram Mini App (если открыто внутри Telegram) ──
+  try {
+    var tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      try { tg.setHeaderColor('#ffffff'); tg.setBackgroundColor('#f4f6fb'); } catch (e) {}
+    }
+  } catch (e) {}
+
+  var $ = function (id) { return document.getElementById(id); };
+  var gcd = function (a, b) { return b ? gcd(b, a % b) : a; };
+
+  // Лимиты canvas: iOS строже остальных
+  var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+              (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var MAX_AREA = isIOS ? 16777216 : 268435456;
+  var MAX_SIDE = 16384;
+
+  var PRESETS = [
+    ['1:1', 1, 1], ['4:5', 4, 5], ['5:4', 5, 4], ['3:4', 3, 4], ['4:3', 4, 3],
+    ['2:3', 2, 3], ['3:2', 3, 2], ['9:16', 9, 16], ['16:9', 16, 9]
+  ];
+  var BOT_PRESETS = [
+    ['3 части', '12:5', 12, 5], ['6 частей', '6:5', 6, 5], ['9 частей', '4:5', 4, 5]
+  ];
+
+  var S = {
+    img: null, url: null, name: 'photo', w: 0, h: 0,
+    rw: 4, rh: 5, mode: 'crop', zoom: 1, cx: 0, cy: 0, fmt: 'png'
+  };
+  var lastBlobUrl = null;
+
+  // ── Геометрия ──
+  function ratio() {
+    var g = gcd(S.rw, S.rh) || 1;
+    return { a: S.rw / g, b: S.rh / g };
+  }
+
+  function cropSize() {
+    var r = ratio();
+    var kmax = Math.min(S.w / r.a, S.h / r.b);
+    var k = Math.floor(kmax * S.zoom);
+    if (k < 1) k = Math.max(1, Math.floor(kmax));
+    var cw = k * r.a, ch = k * r.b;
+    if (cw > S.w || ch > S.h) {
+      var f = Math.min(S.w / cw, S.h / ch);
+      cw = Math.max(1, Math.floor(cw * f));
+      ch = Math.max(1, Math.floor(ch * f));
+    }
+    return { cw: cw, ch: ch };
+  }
+
+  function frameRect() {
+    var s = cropSize();
+    var x = Math.min(Math.max(0, S.cx - s.cw / 2), S.w - s.cw);
+    var y = Math.min(Math.max(0, S.cy - s.ch / 2), S.h - s.ch);
+    return { x: Math.round(x), y: Math.round(y), cw: s.cw, ch: s.ch };
+  }
+
+  // План вывода: размеры результата и область источника
+  function plan() {
+    var W, H, sx = 0, sy = 0, sw = S.w, sh = S.h;
+    if (S.mode === 'crop') {
+      var r = frameRect();
+      sx = r.x; sy = r.y; sw = r.cw; sh = r.ch; W = sw; H = sh;
+    } else {
+      // Растягиваем с увеличением: обе стороны не меньше исходных, пиксели не теряются
+      var q = ratio();
+      var k = Math.ceil(Math.max(S.w / q.a, S.h / q.b));
+      W = k * q.a; H = k * q.b;
+    }
+    var f = Math.min(1, Math.sqrt(MAX_AREA / (W * H)), MAX_SIDE / Math.max(W, H));
+    var capped = false;
+    if (f < 1) {
+      W = Math.max(1, Math.floor(W * f));
+      H = Math.max(1, Math.floor(H * f));
+      capped = true;
+    }
+    return { W: W, H: H, sx: sx, sy: sy, sw: sw, sh: sh, capped: capped };
+  }
+
+  // ── Интерфейс ──
+  function sameRatio(a, b) {
+    var g1 = gcd(a, b), g2 = gcd(S.rw, S.rh);
+    return a / g1 === S.rw / g2 && b / g1 === S.rh / g2;
+  }
+
+  function buildChips() {
+    var c = $('chips');
+    PRESETS.forEach(function (p) {
+      var b = document.createElement('button');
+      b.className = 'chip'; b.textContent = p[0];
+      b.dataset.a = p[1]; b.dataset.b = p[2];
+      b.onclick = function () { setRatio(p[1], p[2]); };
+      c.appendChild(b);
+    });
+    var bc = $('botChips');
+    BOT_PRESETS.forEach(function (p) {
+      var b = document.createElement('button');
+      b.className = 'chip'; b.innerHTML = p[0] + ' <small>' + p[1] + '</small>';
+      b.dataset.a = p[2]; b.dataset.b = p[3];
+      b.onclick = function () { setRatio(p[2], p[3]); };
+      bc.appendChild(b);
+    });
+  }
+
+  function setRatio(a, b) {
+    S.rw = a; S.rh = b;
+    var g = gcd(a, b);
+    $('cw').value = a / g; $('ch').value = b / g;
+    $('partsErr').textContent = '';
+    refresh();
+  }
+
+  function parseNum(v) {
+    var n = parseFloat(String(v).replace(',', '.'));
+    return isFinite(n) && n > 0 ? n : NaN;
+  }
+
+  function onCustom() {
+    var w = parseNum($('cw').value), h = parseNum($('ch').value);
+    if (isNaN(w) || isNaN(h)) return;
+    S.rw = Math.max(1, Math.round(w * 100));
+    S.rh = Math.max(1, Math.round(h * 100));
+    $('partsErr').textContent = '';
+    refresh();
+  }
+
+  function onParts() {
+    var v = $('parts').value.trim();
+    var err = $('partsErr');
+    if (!v) { err.textContent = ''; return; }
+    var n = parseInt(v, 10);
+    if (!/^\d+$/.test(v) || n < 3 || n % 3 !== 0) { err.textContent = 'Нужно число, кратное 3 (3, 6, 9, 12…).'; return; }
+    if (n > 90) { err.textContent = 'Слишком много частей.'; return; }
+    err.textContent = '';
+    var a = 36, b = 5 * n, g = gcd(a, b);
+    S.rw = a / g; S.rh = b / g;
+    $('cw').value = S.rw; $('ch').value = S.rh;
+    refresh();
+  }
+
+  var HINTS = {
+    crop: 'Лишнее отрезается, оставшиеся пиксели копируются без изменений. Выберите область рамкой.',
+    stretch: 'Фото целиком растягивается до нужных пропорций, объекты будут искажены. Размер увеличивается, чтобы не терять детали.'
+  };
+
+  function layout() {
+    if (!S.img) return;
+    var avail = $('previewWrap').clientWidth || 300;
+    var maxH = Math.max(240, window.innerHeight * 0.55);
+    var q = ratio();
+    if (S.mode === 'crop') {
+      var s = S.w / S.h;
+      $('stage').style.aspectRatio = S.w + ' / ' + S.h;
+      $('stage').style.width = Math.floor(Math.min(avail, maxH * s)) + 'px';
+    } else {
+      var r = q.a / q.b;
+      $('stretchBox').style.aspectRatio = q.a + ' / ' + q.b;
+      $('stretchBox').style.width = Math.floor(Math.min(avail, maxH * r)) + 'px';
+    }
+  }
+
+  function updateFrame() {
+    var r = frameRect(), f = $('frame');
+    f.style.left = (r.x / S.w * 100) + '%';
+    f.style.top = (r.y / S.h * 100) + '%';
+    f.style.width = (r.cw / S.w * 100) + '%';
+    f.style.height = (r.ch / S.h * 100) + '%';
+  }
+
+  function refresh() {
+    if (!S.img) return;
+    // активные чипы
+    document.querySelectorAll('.chip').forEach(function (c) {
+      c.classList.toggle('active', sameRatio(+c.dataset.a, +c.dataset.b));
+    });
+    $('modeHint').textContent = HINTS[S.mode];
+    var crop = S.mode === 'crop';
+    $('stage').hidden = !crop;
+    $('stretchBox').hidden = crop;
+    $('zoomRow').hidden = !crop;
+    $('cropTip').hidden = !crop;
+    layout();
+    if (crop) updateFrame();
+
+    var p = plan();
+    $('infoSrc').textContent = S.w + '×' + S.h;
+    $('infoOut').textContent = p.W + '×' + p.H;
+    var cap = $('capNote');
+    if (p.capped) {
+      cap.hidden = false;
+      cap.textContent = 'Размер уменьшен до лимита устройства (' + (Math.round(MAX_AREA / 1e5) / 10) + ' Мпикс).';
+    } else if (S.fmt === 'jpeg') {
+      cap.hidden = false;
+      cap.textContent = 'JPEG всегда сжимает с небольшими потерями. Для идеального качества выберите PNG.';
+    } else {
+      cap.hidden = true;
+    }
+  }
+
+  // ── Загрузка файла ──
+  function loadFile(f) {
+    $('loadErr').textContent = '';
+    if (!f || !/^image\//.test(f.type)) {
+      $('loadErr').textContent = 'Выберите файл изображения (JPG, PNG, WebP…).';
+      return;
+    }
+    var url = URL.createObjectURL(f);
+    var img = new Image();
+    img.onload = function () {
+      if (S.url) URL.revokeObjectURL(S.url);
+      S.img = img; S.url = url;
+      S.name = (f.name || 'photo').replace(/\.[^.]+$/, '');
+      S.w = img.naturalWidth; S.h = img.naturalHeight;
+      S.cx = S.w / 2; S.cy = S.h / 2; S.zoom = 1;
+      $('zoom').value = 100; $('zoomOut').textContent = '100%';
+      $('srcImg').src = url; $('strImg').src = url;
+      $('drop').classList.add('loaded');
+      $('dropIcon').textContent = '✅';
+      $('dropTitle').textContent = f.name || 'Фото';
+      $('dropSub').textContent = S.w + '×' + S.h + ' px';
+      $('dropChange').hidden = false;
+      $('editor').hidden = false;
+      $('result').hidden = true;
+      refresh();
+    };
+    img.onerror = function () {
+      URL.revokeObjectURL(url);
+      $('loadErr').textContent = 'Не удалось открыть файл. Формат может не поддерживаться (например, HEIC).';
+    };
+    img.src = url;
+  }
+
+  // ── Перетаскивание рамки ──
+  (function () {
+    var stage = $('stage'), last = null;
+    function toSource(e) {
+      var rect = stage.getBoundingClientRect();
+      return { x: (e.clientX - rect.left) / rect.width * S.w, y: (e.clientY - rect.top) / rect.height * S.h };
+    }
+    function normalize() {
+      var r = frameRect();
+      S.cx = r.x + r.cw / 2; S.cy = r.y + r.ch / 2;
+    }
+    stage.addEventListener('pointerdown', function (e) {
+      if (e.target !== $('frame')) {
+        var p = toSource(e);
+        S.cx = p.x; S.cy = p.y; normalize(); updateFrame(); refresh();
+      }
+      last = { x: e.clientX, y: e.clientY };
+      try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+      e.preventDefault();
+    });
+    stage.addEventListener('pointermove', function (e) {
+      if (!last) return;
+      var scale = stage.getBoundingClientRect().width / S.w;
+      S.cx += (e.clientX - last.x) / scale;
+      S.cy += (e.clientY - last.y) / scale;
+      last = { x: e.clientX, y: e.clientY };
+      normalize(); updateFrame();
+      var p = plan(); $('infoOut').textContent = p.W + '×' + p.H;
+    });
+    function end() { last = null; }
+    stage.addEventListener('pointerup', end);
+    stage.addEventListener('pointercancel', end);
+  })();
+
+  // ── Экспорт ──
+  async function exportBlob() {
+    var p = plan();
+    var c = document.createElement('canvas');
+    c.width = p.W; c.height = p.H;
+    var ctx = c.getContext('2d');
+    if (!ctx) throw new Error('canvas');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    if (S.fmt === 'jpeg') { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, p.W, p.H); }
+    ctx.drawImage(S.img, p.sx, p.sy, p.sw, p.sh, 0, 0, p.W, p.H);
+    var type = S.fmt === 'png' ? 'image/png' : 'image/jpeg';
+    var blob = await new Promise(function (res) { c.toBlob(res, type, 1); });
+    c.width = c.height = 0;
+    if (!blob) throw new Error('blob');
+    return { blob: blob, p: p };
+  }
+
+  var lastFile = null;
+
+  async function onDownload() {
+    var btn = $('download');
+    btn.disabled = true; btn.textContent = 'Готовлю файл…';
+    try {
+      var out = await exportBlob();
+      var ext = S.fmt === 'png' ? 'png' : 'jpg';
+      var name = S.name + '_' + out.p.W + 'x' + out.p.H + '.' + ext;
+      if (lastBlobUrl) URL.revokeObjectURL(lastBlobUrl);
+      lastBlobUrl = URL.createObjectURL(out.blob);
+      lastFile = new File([out.blob], name, { type: out.blob.type });
+
+      var a = document.createElement('a');
+      a.href = lastBlobUrl; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+
+      $('resultImg').src = lastBlobUrl;
+      $('result').hidden = false;
+      try {
+        var test = new File([new Blob(['x'])], 'a.png', { type: 'image/png' });
+        $('share').hidden = !(navigator.canShare && navigator.canShare({ files: [test] }));
+      } catch (e) { $('share').hidden = true; }
+    } catch (e) {
+      alert('Не удалось подготовить файл. Возможно, изображение слишком большое для этого устройства.');
+    } finally {
+      btn.disabled = false; btn.textContent = 'Скачать';
+    }
+  }
+
+  async function onShare() {
+    if (!lastFile) return;
+    try { await navigator.share({ files: [lastFile] }); } catch (e) {}
+  }
+
+  // ── События ──
+  buildChips();
+  $('file').addEventListener('change', function (e) { loadFile(e.target.files[0]); e.target.value = ''; });
+  var drop = $('drop');
+  ['dragenter', 'dragover'].forEach(function (n) {
+    drop.addEventListener(n, function (e) { e.preventDefault(); drop.classList.add('over'); });
+  });
+  ['dragleave', 'drop'].forEach(function (n) {
+    drop.addEventListener(n, function (e) { e.preventDefault(); drop.classList.remove('over'); });
+  });
+  drop.addEventListener('drop', function (e) { loadFile(e.dataTransfer.files[0]); });
+
+  $('cw').addEventListener('input', onCustom);
+  $('ch').addEventListener('input', onCustom);
+  $('parts').addEventListener('input', onParts);
+  $('swap').onclick = function () {
+    var t = S.rw; S.rw = S.rh; S.rh = t;
+    var g = gcd(S.rw, S.rh);
+    $('cw').value = S.rw / g; $('ch').value = S.rh / g;
+    refresh();
+  };
+
+  $('modeSeg').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    S.mode = b.dataset.mode;
+    document.querySelectorAll('#modeSeg button').forEach(function (x) { x.classList.toggle('active', x === b); });
+    refresh();
+  });
+  $('fmtSeg').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    S.fmt = b.dataset.fmt;
+    document.querySelectorAll('#fmtSeg button').forEach(function (x) { x.classList.toggle('active', x === b); });
+    refresh();
+  });
+  $('zoom').addEventListener('input', function (e) {
+    S.zoom = e.target.value / 100;
+    $('zoomOut').textContent = e.target.value + '%';
+    refresh();
+  });
+  $('download').onclick = onDownload;
+  $('share').onclick = onShare;
+  window.addEventListener('resize', layout);
+
+  // стартовый выбор: 4:5
+  setRatio(4, 5);
+})();
+</script>
+</body>
+</html>
